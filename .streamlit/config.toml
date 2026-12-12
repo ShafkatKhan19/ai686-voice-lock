@@ -1,0 +1,22 @@
+# Look of the app: the hestia.for.you board (dark, cream chalk, yellow accent).
+[theme]
+base = "dark"
+primaryColor = "#ffe168"
+backgroundColor = "#090d0c"
+secondaryBackgroundColor = "#111715"
+textColor = "#f4f1e6"
+linkColor = "#7fe9ff"
+borderColor = "#2a2f2c"
+baseRadius = "14px"
+buttonRadius = "full"
+
+[server]
+headless = true
+maxUploadSize = 50
+enableStaticServing = true   # serves the bundled fonts in static/fonts
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

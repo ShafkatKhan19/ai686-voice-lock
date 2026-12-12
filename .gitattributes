@@ -1,0 +1,6 @@
+# Keep line endings right on every system
+*.bat text eol=crlf
+*.sh  text eol=lf
+*.py  text eol=lf
+*.ttf binary
+*.png binary
