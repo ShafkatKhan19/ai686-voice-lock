@@ -168,17 +168,24 @@ makes a new link. Needs [cloudflared](https://developers.cloudflare.com/cloudfla
 
 **Option B: Streamlit Community Cloud (works with this computer off).**
 
-1. Push this folder to a GitHub repository (the `.gitignore` keeps recordings,
-   models and the access code out of it).
-2. At share.streamlit.io choose Create app, pick the repository, branch `main`
-   and main file `app.py`. Under Advanced settings choose Python 3.11 and add
-   the secret `ACCESS_CODE = "your-code"`.
-3. Deploy. The first visit downloads the models, which takes about a minute.
+1. Set the access code: `python scripts/set_access_code.py` prints a new code
+   and saves only its hash in `.streamlit/access_hash.txt`. Keep the code.
+2. Push this folder to a GitHub repository. The `.gitignore` keeps recordings
+   and models out of it; the hash file is safe to publish because the code
+   cannot be read back from it.
+3. At share.streamlit.io choose Create app, pick the repository, branch `main`
+   and main file `app.py`, then Deploy. No secrets or settings are needed.
+4. The first visit downloads the models, which takes about a minute.
+
+Run on your own computer with `run.bat`, the app skips the code. The hosted
+copy uses the 8-bit Whisper files, which need about 175 MB less memory and
+transcribed the test phrases as accurately as the full ones.
 
 On the cloud the storage is temporary: when the app restarts (for example
 after it has slept), enrollments and test clips are gone, so enroll again on
 the device you will demo with. Open the link a few minutes before a demo to
-wake it up.
+wake it up. The Results page always shows the bundled public benchmark, so
+there is a results table even on a fresh copy.
 
 Recordings made through a public link are processed and stored on whichever
 machine hosts the app: this computer for option A, Streamlit's servers for

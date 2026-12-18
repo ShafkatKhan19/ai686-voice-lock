@@ -11,10 +11,11 @@ import urllib.request
 from pathlib import Path
 from typing import Dict, List
 
-from .config import MODELS_DIR, SPEAKER_MODELS, WHISPER_MODELS
+from .config import MODELS_DIR, SPEAKER_MODELS, WHISPER_MODELS, compact_models
 
 SPEAKER_DIR = MODELS_DIR / "speaker"
 WHISPER_DIR = MODELS_DIR / "whisper"
+COMPACT = compact_models()      # small cloud machine: use the 8-bit Whisper files
 
 
 def speaker_model_path(name: str) -> Path:
@@ -27,10 +28,11 @@ def whisper_paths(name: str) -> Dict[str, Path]:
     if name not in WHISPER_MODELS:
         raise KeyError(f"Unknown Whisper model '{name}'. Options: {list(WHISPER_MODELS)}")
     folder = WHISPER_DIR / WHISPER_MODELS[name]["dir"]
+    kind = ".int8" if COMPACT else ""
     return {
         "dir": folder,
-        "encoder": folder / f"{name}-encoder.onnx",
-        "decoder": folder / f"{name}-decoder.onnx",
+        "encoder": folder / f"{name}-encoder{kind}.onnx",
+        "decoder": folder / f"{name}-decoder{kind}.onnx",
         "tokens": folder / f"{name}-tokens.txt",
     }
 
@@ -125,9 +127,10 @@ def download_whisper(name: str) -> Path:
         except TypeError:   # Python older than 3.11.4 has no filter argument
             tar.extractall(WHISPER_DIR)
     archive.unlink(missing_ok=True)
-    # The quantised copies are not used; drop them to save ~160 MB.
-    for extra in paths["dir"].glob("*.int8.onnx"):
-        extra.unlink(missing_ok=True)
+    # The archive holds full and 8-bit copies; keep only the kind in use.
+    for extra in paths["dir"].glob("*.onnx"):
+        if extra.name.endswith(".int8.onnx") != COMPACT:
+            extra.unlink(missing_ok=True)
     if not whisper_ready(name):
         raise IOError(f"{info['dir']}: archive did not contain the expected files.")
     return paths["dir"]

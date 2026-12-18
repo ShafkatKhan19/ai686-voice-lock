@@ -97,8 +97,7 @@ def fetch_models(speaker_model: str, whisper_model: str) -> bool:
 
 
 # ------------------------------------------------------------- access code
-code = access.required_code()
-if code and not st.session_state.get("authorized"):
+if access.enabled() and not st.session_state.get("authorized"):
     st.html(ui.top_bar([("Private demo", "warn")]))
     st.html(ui.hero("", "Access code needed", "Private.",
                     "This lock is online for a class demo. Type the access code to open it."))
@@ -108,7 +107,7 @@ if code and not st.session_state.get("authorized"):
     with st.form("gate", border=False):
         entered = st.text_input("Access code", type="password")
         if st.form_submit_button("Open", type="primary") and not wait:
-            if access.check(entered, code):
+            if access.check(entered):
                 st.session_state.authorized = True
                 st.rerun()
             st.html(ui.message("err", "<b>That code is not right.</b>"))
@@ -188,7 +187,8 @@ with st.sidebar:
         config.save_settings(speaker_model=pick_speaker, whisper_model=pick_whisper)
         reset_unlock()
         st.rerun()
-    st.caption("Everything runs on this computer")
+    st.caption("Hosted copy · recordings reset when it restarts" if config.compact_models()
+               else "Everything runs on this computer")
 
 # ------------------------------------------------------------------ top bar
 if active_user:
@@ -529,6 +529,18 @@ else:
             st.caption(f"Report files (with light versions of the figures for slides) are in {config.RESULTS_DIR}")
         else:
             st.caption("No results yet")
+
+    benchmark = config.ROOT / "results" / "fsdd"
+    if (benchmark / "summary.md").exists():
+        st.html(ui.heading("Public benchmark", "1,080 trials on a <em>public dataset</em>",
+                           "The same evaluation on the Free Spoken Digit Dataset: 6 speakers, each taking a "
+                           "turn as the owner while the other five attack. It ships with the project, so "
+                           "these numbers are here before you record anything.", small=True))
+        for image in ("unlock_rates", "scores_by_type"):
+            if (benchmark / f"{image}_dark.png").exists():
+                st.image(str(benchmark / f"{image}_dark.png"))
+        with st.expander("Full benchmark report"):
+            st.markdown((benchmark / "summary.md").read_text(encoding="utf-8"))
 
     st.html(ui.heading("Log", "Every attempt at the lock", small=True))
     attempts = read_attempts()

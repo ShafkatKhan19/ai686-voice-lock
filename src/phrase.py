@@ -44,7 +44,7 @@ class Transcriber:
             num_threads=num_threads,
             decoding_method="greedy_search",
         )
-        self.label = WHISPER_MODELS[self.model]["label"]
+        self.label = WHISPER_MODELS[self.model]["label"] + (" (8-bit)" if models.COMPACT else "")
 
     def transcribe(self, x: np.ndarray) -> str:
         stream = self._recognizer.create_stream()

@@ -150,18 +150,31 @@ def test_enrollment_takes_survive_a_restart():
 
 
 def test_access_code():
-    os.environ.pop("VOICELOCK_ACCESS_CODE", None)
-    assert access.required_code() == ""                 # open when no code is set
-    os.environ["VOICELOCK_ACCESS_CODE"] = " 483921 "
-    assert access.required_code() == "483921"
-    access._failures.clear()
-    assert access.check("483921", "483921") and access.check(" 483921 ", "483921")
-    assert not access.check("000000", "483921")
-    access._failures.extend([access.time.time()] * access.MAX_TRIES)
-    assert access.seconds_locked() > 0
-    assert not access.check("483921", "483921")         # locked out, even with the right code
-    access._failures.clear()
-    os.environ.pop("VOICELOCK_ACCESS_CODE", None)
+    for name in ("VOICELOCK_ACCESS_CODE", "VOICELOCK_LOCAL"):
+        os.environ.pop(name, None)
+    real_file, access.HASH_FILE = access.HASH_FILE, Path(tempfile.mkdtemp()) / "access_hash.txt"
+    try:
+        access._failures.clear()
+        assert not access.enabled()                          # no code anywhere: open
+        # a code shared from this computer (share.py): plain, from the environment
+        os.environ["VOICELOCK_ACCESS_CODE"] = " 483921 "
+        assert access.enabled() and access.check("483921") and not access.check("000000")
+        os.environ.pop("VOICELOCK_ACCESS_CODE")
+        # the cloud copy: only a hash is stored
+        code = access.new_code()
+        access.HASH_FILE.write_text(access.make_hash(code), encoding="utf-8")
+        assert code not in access.HASH_FILE.read_text(encoding="utf-8")
+        assert access.enabled()
+        assert access.check(code) and access.check(code.upper().replace("-", " "))
+        assert not access.check(code[:-1] + ("a" if code[-1] != "a" else "b"))
+        os.environ["VOICELOCK_LOCAL"] = "1"                  # run.py: local copy stays open
+        assert not access.enabled()
+        os.environ.pop("VOICELOCK_LOCAL")
+        access._failures.extend([access.time.time()] * access.MAX_TRIES)
+        assert access.seconds_locked() > 0 and not access.check(code)   # locked out, even if right
+    finally:
+        access._failures.clear()
+        access.HASH_FILE = real_file
 
 
 def test_settings_round_trip():

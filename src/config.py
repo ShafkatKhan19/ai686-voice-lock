@@ -153,6 +153,29 @@ def ensure_dirs() -> None:
         d.mkdir(parents=True, exist_ok=True)
 
 
+def compact_models() -> bool:
+    """Use the smaller (8-bit) Whisper files? True on small cloud machines.
+
+    The compact files need about 175 MB less memory and transcribed our test
+    phrases as accurately as the full ones. A PC has memory to spare, so it
+    keeps the full files; a free cloud host (about 1 GB per app) gets the
+    compact ones. Force either way with VOICELOCK_COMPACT=1 or 0.
+    """
+    flag = os.environ.get("VOICELOCK_COMPACT")
+    if flag in ("0", "1"):
+        return flag == "1"
+    if str(ROOT).startswith("/mount/src") or os.environ.get("HOME") in ("/home/appuser", "/home/adminuser"):
+        return True                      # Streamlit Community Cloud
+    for limit_file in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:                             # any container with a memory limit under 3 GB
+            limit = Path(limit_file).read_text().strip()
+            if limit.isdigit() and int(limit) < 3 * 1024 ** 3:
+                return True
+        except OSError:
+            pass
+    return False
+
+
 def safe_console() -> None:
     """Never let an unusual character in a transcript crash a command-line tool.
 

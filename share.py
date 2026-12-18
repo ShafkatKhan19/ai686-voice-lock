@@ -90,7 +90,7 @@ def main() -> int:
     keep_awake()
     code = os.environ.get("VOICELOCK_ACCESS_CODE", "").strip() or f"{secrets.randbelow(900000) + 100000}"
     port = free_port()
-    env = dict(os.environ, VOICELOCK_ACCESS_CODE=code)
+    env = dict(os.environ, VOICELOCK_ACCESS_CODE=code, VOICELOCK_COMPACT="0")   # this is a PC: full models
 
     print("Starting the public copy of the app ...", flush=True)
     app = subprocess.Popen(

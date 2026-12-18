@@ -36,7 +36,9 @@ def main() -> int:
     command = [sys.executable, "-m", "streamlit", "run", str(ROOT / "app.py"),
                "--server.port", str(port), "--server.headless", "true",
                "--server.address", "localhost", "--browser.gatherUsageStats", "false"]
-    server = subprocess.Popen(command, cwd=str(ROOT))
+    # Mark this copy as local so it opens without the access code that
+    # protects the public copies (see src/access.py).
+    server = subprocess.Popen(command, cwd=str(ROOT), env=dict(os.environ, VOICELOCK_LOCAL="1", VOICELOCK_COMPACT="0"))
     url = f"http://localhost:{port}"
     try:
         deadline = time.time() + 90
