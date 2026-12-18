@@ -33,6 +33,9 @@ CSS = """
 .stApp:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
    background-image:radial-gradient(rgba(244,241,230,.07) 1px, transparent 1px);background-size:26px 26px}
 [data-testid="stHeader"]{background:transparent}
+/* Streamlit's own toolbar (share, edit, source link, menu) is not part of the lock, and on a
+   phone it sat on top of the status pills. The sidebar button in the same bar stays. */
+[data-testid="stToolbarActions"],[data-testid="stMainMenu"],[data-testid="stAppDeployButton"]{display:none!important}
 [data-testid="stMainBlockContainer"],.block-container{max-width:860px;padding-top:2.4rem;padding-bottom:5rem}
 html,body,.stApp,p,li,label,input,textarea,button{font-family:var(--sans)}
 .stApp p,.stApp li{font-size:17px;line-height:1.5}

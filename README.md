@@ -187,6 +187,22 @@ the device you will demo with. Open the link a few minutes before a demo to
 wake it up. The Results page always shows the bundled public benchmark, so
 there is a results table even on a fresh copy.
 
+What protects a public copy:
+
+- Nothing is shown before the access code. Only a slow hash of the code is in
+  the repository, so reading the code base does not reveal it.
+- Wrong codes are answered one at a time for the whole site, each after a
+  short wait, which makes guessing impractical. Five wrong codes pause that
+  one visitor for a minute; they never lock anyone else out.
+- Names typed into the app are reduced to letters and digits before they are
+  used as folder names, and every typed or transcribed text is escaped before
+  it is shown.
+- Uploads are limited to 10 MB per file, visitors never see error details, and
+  Streamlit's own toolbar (share, edit, source link) is hidden.
+
+The access code is the lock on the door: anyone you give it to can enroll,
+delete voices and read the attempt log, so share it only with people you trust.
+
 Recordings made through a public link are processed and stored on whichever
 machine hosts the app: this computer for option A, Streamlit's servers for
 option B.

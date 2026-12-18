@@ -25,6 +25,7 @@ import hashlib
 import hmac
 import os
 import secrets
+import threading
 import time
 from pathlib import Path
 from typing import Optional, Tuple
@@ -33,9 +34,10 @@ HASH_FILE = Path(__file__).resolve().parent.parent / ".streamlit" / "access_hash
 ITERATIONS = 200_000     # PBKDF2 rounds: slow enough to make guessing the hash impractical
 ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"   # no look-alikes (i, l, o, 0, 1)
 
-MAX_TRIES = 8            # wrong codes allowed (across all visitors) per window
-WINDOW_SECONDS = 300
-_failures: list = []     # times of recent wrong attempts; shared by every session
+MAX_TRIES = 5            # wrong codes one visitor may type before a pause
+WINDOW_SECONDS = 60      # length of that pause
+WRONG_DELAY = 0.75       # seconds every wrong code costs
+_slow_lane = threading.Lock()   # wrong codes are answered one at a time, site-wide
 
 
 def normalize(code: str) -> str:
@@ -86,18 +88,30 @@ def enabled() -> bool:
     return _stored_hash() is not None
 
 
-def seconds_locked() -> int:
-    """How long new attempts are refused after too many wrong codes (0 = not locked)."""
+def seconds_locked(failures: list) -> int:
+    """Seconds this visitor must wait after too many wrong codes (0 = no wait).
+
+    `failures` is that visitor's own list of wrong-attempt times, kept in their
+    browser session. The pause is per visitor on purpose: a stranger typing
+    wrong codes can never lock the owner out.
+    """
     now = time.time()
-    _failures[:] = [t for t in _failures if now - t < WINDOW_SECONDS]
-    if len(_failures) < MAX_TRIES:
+    failures[:] = [t for t in failures if now - t < WINDOW_SECONDS]
+    if len(failures) < MAX_TRIES:
         return 0
-    return int(WINDOW_SECONDS - (now - _failures[0])) + 1
+    return int(WINDOW_SECONDS - (now - failures[0])) + 1
 
 
-def check(entered: str) -> bool:
-    """Is this the right code? Wrong attempts are counted to slow down guessing."""
-    if seconds_locked():
+def check(entered: str, failures: Optional[list] = None) -> bool:
+    """Is this the right code?
+
+    Guessing is slowed for the whole site at once: every wrong code waits its
+    turn in one queue and then costs WRONG_DELAY, so however many browsers are
+    guessing, the site gives out at most about 80 answers a minute. The right
+    code never waits in that queue.
+    """
+    failures = failures if failures is not None else []
+    if seconds_locked(failures):
         return False
     plain = _plain_code()
     if plain:
@@ -110,6 +124,7 @@ def check(entered: str) -> bool:
         attempt = hashlib.pbkdf2_hmac("sha256", normalize(entered).encode("utf-8"), salt, rounds)
         ok = hmac.compare_digest(attempt, digest)
     if not ok:
-        _failures.append(time.time())
-        time.sleep(0.6)
+        failures.append(time.time())
+        with _slow_lane:
+            time.sleep(WRONG_DELAY)
     return ok

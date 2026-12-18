@@ -153,12 +153,12 @@ def test_access_code():
     for name in ("VOICELOCK_ACCESS_CODE", "VOICELOCK_LOCAL"):
         os.environ.pop(name, None)
     real_file, access.HASH_FILE = access.HASH_FILE, Path(tempfile.mkdtemp()) / "access_hash.txt"
+    real_delay, access.WRONG_DELAY = access.WRONG_DELAY, 0.0
     try:
-        access._failures.clear()
         assert not access.enabled()                          # no code anywhere: open
         # a code shared from this computer (share.py): plain, from the environment
-        os.environ["VOICELOCK_ACCESS_CODE"] = " 483921 "
-        assert access.enabled() and access.check("483921") and not access.check("000000")
+        os.environ["VOICELOCK_ACCESS_CODE"] = " 4839-2177 "
+        assert access.enabled() and access.check("48392177") and not access.check("00000000")
         os.environ.pop("VOICELOCK_ACCESS_CODE")
         # the cloud copy: only a hash is stored
         code = access.new_code()
@@ -166,14 +166,19 @@ def test_access_code():
         assert code not in access.HASH_FILE.read_text(encoding="utf-8")
         assert access.enabled()
         assert access.check(code) and access.check(code.upper().replace("-", " "))
-        assert not access.check(code[:-1] + ("a" if code[-1] != "a" else "b"))
+        wrong = code[:-1] + ("a" if code[-1] != "a" else "b")
+        assert not access.check(wrong)
         os.environ["VOICELOCK_LOCAL"] = "1"                  # run.py: local copy stays open
         assert not access.enabled()
         os.environ.pop("VOICELOCK_LOCAL")
-        access._failures.extend([access.time.time()] * access.MAX_TRIES)
-        assert access.seconds_locked() > 0 and not access.check(code)   # locked out, even if right
+        # too many wrong codes pause that visitor only
+        stranger, owner = [], []
+        for _ in range(access.MAX_TRIES):
+            assert not access.check(wrong, stranger)
+        assert access.seconds_locked(stranger) > 0 and not access.check(code, stranger)
+        assert access.seconds_locked(owner) == 0 and access.check(code, owner)   # the owner is not locked out
     finally:
-        access._failures.clear()
+        access.WRONG_DELAY = real_delay
         access.HASH_FILE = real_file
 
 

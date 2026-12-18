@@ -101,13 +101,14 @@ if access.enabled() and not st.session_state.get("authorized"):
     st.html(ui.top_bar([("Private demo", "warn")]))
     st.html(ui.hero("", "Access code needed", "Private.",
                     "This lock is online for a class demo. Type the access code to open it."))
-    wait = access.seconds_locked()
+    wrong_codes = st.session_state.setdefault("gate_failures", [])   # this visitor's own count
+    wait = access.seconds_locked(wrong_codes)
     if wait:
         st.html(ui.message("err", f"<b>Too many wrong codes.</b> <span>Try again in {wait} seconds.</span>"))
     with st.form("gate", border=False):
         entered = st.text_input("Access code", type="password")
         if st.form_submit_button("Open", type="primary") and not wait:
-            if access.check(entered):
+            if access.check(entered, wrong_codes):
                 st.session_state.authorized = True
                 st.rerun()
             st.html(ui.message("err", "<b>That code is not right.</b>"))
@@ -196,7 +197,8 @@ if active_user:
     pills = [(f"Owner · {owner_name}", "on")]
 else:
     pills = [("No voice enrolled", "warn")]
-pills.append(("Challenge on" if challenge_on else "Two-factor", ""))
+if challenge_on:
+    pills.append(("Challenge on", ""))
 st.html(ui.top_bar(pills))
 
 page = st.segmented_control("Page", PAGES, key="page", required=True,
@@ -414,8 +416,11 @@ elif page == "Unlock":
 # =============================================================== TEST CLIPS
 elif page == "Test clips":
     st.html(ui.heading("Step 03", "Collect the <em>test set</em>.",
-                       "The evaluation needs clips of each kind of attempt. Aim for at least 10 of your "
-                       "own and 10 from other people. More people beats more takes."))
+                       "This page is for measuring the lock, not for using it. Record attempts that should "
+                       "open it (you, right passphrase) and attempts that should not (you with a wrong phrase, "
+                       "someone else with your passphrase). Each clip is saved with its label, and page 04 "
+                       "counts how many of each kind got in. Aim for at least 10 of your own and 10 from "
+                       "other people."))
     if not active_user:
         st.html(ui.message("info", "<b>Enroll first.</b> <span>The test clips are scored against your voiceprint.</span>"))
         st.button("Enroll your voice", type="primary", on_click=go, args=("Enroll",))
@@ -489,8 +494,9 @@ elif page == "Test clips":
 # ================================================================== RESULTS
 else:
     st.html(ui.heading("Step 04", "Measure <em>how well</em> it works.",
-                       "Scores every test clip with each factor alone and with both together, "
-                       "then reports how often each kind of attempt got in."))
+                       "The lock's report card. It runs every clip from page 03 through each factor alone "
+                       "and through both together, then builds the results table: how often you got in and "
+                       "how often impostors got through."))
     if not active_user:
         st.html(ui.message("info", "<b>Enroll and record test clips first.</b>"))
     else:

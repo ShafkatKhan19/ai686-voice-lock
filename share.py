@@ -88,7 +88,8 @@ def stop(process) -> None:
 def main() -> int:
     cloudflared = find_cloudflared()
     keep_awake()
-    code = os.environ.get("VOICELOCK_ACCESS_CODE", "").strip() or f"{secrets.randbelow(900000) + 100000}"
+    digits = f"{secrets.randbelow(10 ** 8):08d}"                    # 8 random digits, easy to type on a phone
+    code = os.environ.get("VOICELOCK_ACCESS_CODE", "").strip() or f"{digits[:4]}-{digits[4:]}"
     port = free_port()
     env = dict(os.environ, VOICELOCK_ACCESS_CODE=code, VOICELOCK_COMPACT="0")   # this is a PC: full models
 

@@ -12,7 +12,7 @@ buttonRadius = "full"
 
 [server]
 headless = true
-maxUploadSize = 50
+maxUploadSize = 10            # MB per file; a voice clip is far smaller
 enableStaticServing = true   # serves the bundled fonts in static/fonts
 
 [browser]
@@ -20,3 +20,4 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+showErrorDetails = "none"     # visitors never see code or file paths if something breaks
